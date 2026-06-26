@@ -1,0 +1,111 @@
+# ============================================================
+# Java异常智能排障Agent - 应用配置
+# 设计原则：敏感配置全部通过环境变量注入，禁止硬编码
+# ============================================================
+
+server:
+  port: ${SERVER_PORT:8080}
+  servlet:
+    context-path: /api
+
+spring:
+  application:
+    name: java-exception-agent
+
+  # ---- Redis配置（Lettuce客户端，用于会话缓存+限流） ----
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6380}
+      password: ${REDIS_PASSWORD:}
+      timeout: 5000ms
+      lettuce:
+        pool:
+          max-active: 16
+          max-idle: 8
+          min-idle: 2
+
+  # ---- Jackson配置 ----
+  jackson:
+    default-property-inclusion: non_null
+    serialization:
+      write-dates-as-timestamps: false
+
+# ============================================================
+# LangChain4j OpenAI配置（兼容豆包/DeepSeek/通义千问等OpenAI协议API）
+# ============================================================
+langchain4j:
+  open-ai:
+    chat-model:
+      base-url: ${AI_BASE_URL:https://api.openai.com/v1}
+      api-key: ${AI_API_KEY:sk-placeholder}
+      model-name: ${AI_MODEL_NAME:gpt-4o-mini}
+      temperature: ${AI_TEMPERATURE:0.3}
+      max-tokens: ${AI_MAX_TOKENS:4096}
+      log-requests: ${AI_LOG_REQUESTS:false}
+      log-responses: ${AI_LOG_RESPONSES:false}
+
+# ============================================================
+# Redis Stack配置（Jedis客户端，用于向量检索）
+# ============================================================
+redis:
+  stack:
+    host: ${REDIS_HOST:localhost}
+    port: ${REDIS_PORT:6380}
+    password: ${REDIS_PASSWORD:}
+    # 向量索引配置
+    index-name: knowledge_vectors
+    embedding-dim: ${EMBEDDING_DIM:1536}
+
+# ============================================================
+# RAG检索配置
+# ============================================================
+rag:
+  retrieval:
+    # BM25关键词检索与向量检索的融合权重
+    keyword-weight: ${RAG_KEYWORD_WEIGHT:0.3}
+    vector-weight: ${RAG_VECTOR_WEIGHT:0.7}
+    # 检索返回的最大结果数
+    default-top-k: 5
+    # 重排序开关
+    enable-reranking: ${RAG_RERANKING:true}
+  chunking:
+    # 普通文本分块：最大字符数
+    normal-max-size: 500
+    normal-overlap: 50
+    # 代码分块：最大行数
+    code-max-lines: 80
+    # 异常栈分块：保留的最大帧数
+    stack-max-frames: 30
+
+# ============================================================
+# 会话记忆配置
+# ============================================================
+session:
+  memory:
+    # 保留的最大消息轮数
+    max-messages: ${SESSION_MAX_MESSAGES:20}
+    # Token上限（超过则自动压缩历史）
+    max-tokens: ${SESSION_MAX_TOKENS:8000}
+    # 会话过期时间（秒），默认24小时
+    ttl-seconds: ${SESSION_TTL:86400}
+
+# ============================================================
+# 接口限流配置
+# ============================================================
+rate-limit:
+  # 每分钟最大请求数
+  requests-per-minute: ${RATE_LIMIT_RPM:30}
+  # 滑动窗口大小（秒）
+  window-seconds: 60
+
+# ============================================================
+# 日志配置
+# ============================================================
+logging:
+  level:
+    root: INFO
+    com.troubleshoot: ${LOG_LEVEL:DEBUG}
+    dev.langchain4j: ${LANGCHAIN4J_LOG_LEVEL:INFO}
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"

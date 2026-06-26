@@ -1,0 +1,93 @@
+# ============================================================
+# Java异常智能排障Agent - Docker Compose编排
+# 包含应用服务和Redis Stack（向量检索+会话存储）
+# ============================================================
+
+version: '3.8'
+
+services:
+  # ===== 应用服务 =====
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: troubleshoot-agent
+    ports:
+      - "8080:8080"
+    environment:
+      # 服务配置
+      - SERVER_PORT=8080
+      # Redis连接（指向compose中的redis服务）
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=
+      # AI模型配置（通过.env文件或环境变量注入）
+      - AI_BASE_URL=${AI_BASE_URL:-https://api.openai.com/v1}
+      - AI_API_KEY=${AI_API_KEY:-sk-placeholder}
+      - AI_MODEL_NAME=${AI_MODEL_NAME:-gpt-4o-mini}
+      - AI_TEMPERATURE=${AI_TEMPERATURE:-0.3}
+      - AI_MAX_TOKENS=${AI_MAX_TOKENS:-4096}
+      - AI_LOG_REQUESTS=${AI_LOG_REQUESTS:-false}
+      - AI_LOG_RESPONSES=${AI_LOG_RESPONSES:-false}
+      # 向量维度（与模型匹配）
+      - EMBEDDING_DIM=${EMBEDDING_DIM:-1536}
+      # RAG配置
+      - RAG_KEYWORD_WEIGHT=${RAG_KEYWORD_WEIGHT:-0.3}
+      - RAG_VECTOR_WEIGHT=${RAG_VECTOR_WEIGHT:-0.7}
+      - RAG_RERANKING=${RAG_RERANKING:-true}
+      # 会话配置
+      - SESSION_MAX_MESSAGES=${SESSION_MAX_MESSAGES:-20}
+      - SESSION_MAX_TOKENS=${SESSION_MAX_TOKENS:-8000}
+      - SESSION_TTL=${SESSION_TTL:-86400}
+      # 限流配置
+      - RATE_LIMIT_RPM=${RATE_LIMIT_RPM:-30}
+      # 日志级别
+      - LOG_LEVEL=${LOG_LEVEL:-DEBUG}
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - agent-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/api/v1/stats/global"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3
+
+  # ===== Redis Stack（包含RediSearch + RedisJSON + RedisTimeSeries等模块） =====
+  # redis-stack-server 提供向量检索所需的FT.CREATE/FT.SEARCH等命令
+  redis:
+    image: redis/redis-stack-server:7.4.0-v0
+    container_name: redis-stack
+    ports:
+      - "6379:6379"    # Redis服务端口
+      - "8001:8001"    # RedisInsight Web UI
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
+    networks:
+      - agent-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    # Redis内存限制（根据实际内存调整）
+    command: >
+      redis-server
+      --maxmemory 512mb
+      --maxmemory-policy allkeys-lru
+      --appendonly yes
+      --appendfsync everysec
+
+# ===== 网络 =====
+networks:
+  agent-network:
+    driver: bridge
+
+# ===== 持久化卷 =====
+volumes:
+  redis-data:
+    driver: local
