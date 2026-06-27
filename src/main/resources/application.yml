@@ -10,7 +10,14 @@ server:
 
 spring:
   application:
-    name: java-exception-agent
+    name: exception-agent-java
+
+  # ---- MySQL数据源配置（用于历史记录存储） ----
+  datasource:
+    url: ${MYSQL_URL:jdbc:mysql://localhost:3306/mydb?characterEncoding=UTF-8&serverTimezone=Asia/Shanghai}
+    username: ${MYSQL_USER:admin}
+    password: ${MYSQL_PASSWORD:admin123456}
+    driver-class-name: com.mysql.cj.jdbc.Driver
 
   # ---- Redis配置（Lettuce客户端，用于会话缓存+限流） ----
   data:
@@ -37,13 +44,20 @@ spring:
 langchain4j:
   open-ai:
     chat-model:
-      base-url: ${AI_BASE_URL:https://api.openai.com/v1}
-      api-key: ${AI_API_KEY:sk-placeholder}
-      model-name: ${AI_MODEL_NAME:gpt-4o-mini}
+      base-url: ${AI_BASE_URL:https://maas-api.cn-huabei-1.xf-yun.com/v2}
+      api-key: ${AI_API_KEY:e03c55d687a3f9807420120be7de6306:MjYzZTFhMDA1NzYwNDNiNzI3MWFlYTNh}
+      model-name: ${AI_MODEL_NAME:xopqwen36v35b}
       temperature: ${AI_TEMPERATURE:0.3}
       max-tokens: ${AI_MAX_TOKENS:4096}
       log-requests: ${AI_LOG_REQUESTS:false}
       log-responses: ${AI_LOG_RESPONSES:false}
+
+# ============================================================
+# 嵌入模型配置（使用 Ollama 本地模型）
+# ============================================================
+embedding:
+  ollama-url: ${OLLAMA_URL:http://localhost:11434}
+  ollama-model: ${OLLAMA_EMBEDDING_MODEL:qwen3-embedding:0.6b}
 
 # ============================================================
 # Redis Stack配置（Jedis客户端，用于向量检索）
@@ -55,7 +69,15 @@ redis:
     password: ${REDIS_PASSWORD:}
     # 向量索引配置
     index-name: knowledge_vectors
-    embedding-dim: ${EMBEDDING_DIM:1536}
+    embedding-dim: ${EMBEDDING_DIM:1024}
+
+# ============================================================
+# GitLab源码查询配置
+# ============================================================
+gitlab:
+  url: ${GITLAB_URL:http://localhost:8929}
+  token: ${GITLAB_TOKEN:glpat-HjZz5oHNJ5OUMXtg1gxATW86MQp1OjEH.01.0w01zmhej}
+  project-id: ${GITLAB_PROJECT_ID:1}
 
 # ============================================================
 # RAG检索配置
@@ -98,6 +120,19 @@ rate-limit:
   requests-per-minute: ${RATE_LIMIT_RPM:30}
   # 滑动窗口大小（秒）
   window-seconds: 60
+
+# ============================================================
+# Elasticsearch 配置
+# ============================================================
+elasticsearch:
+  url: ${ELASTICSEARCH_URL:http://localhost:9200}
+
+# ============================================================
+# 日志监控配置
+# ============================================================
+monitor:
+  enabled: ${MONITOR_ENABLED:true}
+  scan-interval-ms: ${MONITOR_SCAN_INTERVAL:60000}
 
 # ============================================================
 # 日志配置

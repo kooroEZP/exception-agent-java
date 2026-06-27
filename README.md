@@ -143,7 +143,7 @@ export AI_MODEL_NAME=gpt-4o-mini
 mvn clean package -DskipTests
 
 # 4. 启动应用
-java -jar target/java-exception-agent-1.0.0.jar
+java -jar target/exception-agent-java-1.0.0.jar
 
 # 5. 验证启动
 curl http://localhost:8080/api/v1/stats/global

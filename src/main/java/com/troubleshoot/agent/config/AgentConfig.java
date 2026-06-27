@@ -4,6 +4,7 @@ import com.troubleshoot.agent.agent.TroubleshootingAgent;
 import com.troubleshoot.agent.rag.HybridRetriever;
 import com.troubleshoot.agent.service.SessionMemoryService;
 import com.troubleshoot.agent.tool.CodeExplanationTool;
+import com.troubleshoot.agent.tool.GitLabSourceTool;
 import com.troubleshoot.agent.tool.LinuxCommandTool;
 import com.troubleshoot.agent.tool.LogMatchingTool;
 import com.troubleshoot.agent.tool.MavenDependencyTool;
@@ -36,11 +37,12 @@ import java.util.stream.Collectors;
  * TroubleshootingAgent
  * ├── ChatLanguageModel    ← AI模型（通过OpenAI协议调用）
  * ├── ChatMemoryProvider   ← 会话记忆（Redis持久化）
- * ├── Tools (4个)
+ * ├── Tools (5个)
  * │   ├── MavenDependencyTool  ← Maven依赖查询
  * │   ├── LogMatchingTool      ← 日志正则匹配
  * │   ├── CodeExplanationTool  ← 代码智能分析
- * │   └── LinuxCommandTool     ← Linux命令生成
+ * │   ├── LinuxCommandTool     ← Linux命令生成
+ * │   └── GitLabSourceTool       ← GitLab源码查询
  * └── ContentRetriever     ← RAG内容检索（HybridRetriever适配器）
  * </pre>
  * </p>
@@ -66,6 +68,7 @@ public class AgentConfig {
      * @param logMatchingTool      日志匹配工具
      * @param codeExplanationTool  代码解释工具
      * @param linuxCommandTool     Linux命令生成工具
+     * @param gitLabSourceTool     GitLab源码查询工具
      * @param contentRetriever     RAG内容检索器
      * @return 配置完成的TroubleshootingAgent实例
      */
@@ -77,9 +80,10 @@ public class AgentConfig {
             LogMatchingTool logMatchingTool,
             CodeExplanationTool codeExplanationTool,
             LinuxCommandTool linuxCommandTool,
+            GitLabSourceTool gitLabSourceTool,
             ContentRetriever contentRetriever) {
 
-        log.info("正在构建TroubleshootingAgent，装配组件：ChatModel + Memory + 4 Tools + RAG");
+        log.info("正在构建TroubleshootingAgent，装配组件：ChatModel + Memory + 5 Tools + RAG");
 
         ChatMemoryProvider chatMemoryProvider = sessionMemoryService.getChatMemoryProvider();
 
@@ -90,7 +94,8 @@ public class AgentConfig {
                         mavenDependencyTool,
                         logMatchingTool,
                         codeExplanationTool,
-                        linuxCommandTool
+                        linuxCommandTool,
+                        gitLabSourceTool
                 ))
                 .contentRetriever(contentRetriever)
                 .build();

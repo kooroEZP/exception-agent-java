@@ -3,7 +3,7 @@ package com.troubleshoot.agent.config;
 import dev.langchain4j.model.chat.ChatLanguageModel;
 import dev.langchain4j.model.embedding.EmbeddingModel;
 import dev.langchain4j.model.openai.OpenAiChatModel;
-import dev.langchain4j.model.openai.OpenAiEmbeddingModel;
+import dev.langchain4j.model.ollama.OllamaEmbeddingModel;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -58,6 +58,14 @@ public class LangChain4jConfig {
     @Value("${redis.stack.embedding-dim:1536}")
     private Integer dimensions;
 
+    /** Ollama Embedding 服务地址 */
+    @Value("${embedding.ollama-url:http://localhost:11434}")
+    private String embeddingOllamaUrl;
+
+    /** Ollama Embedding 模型名称 */
+    @Value("${embedding.ollama-model:qwen3-embedding:0.6b}")
+    private String embeddingOllamaModel;
+
     /**
      * 对话语言模型Bean
      *
@@ -93,15 +101,10 @@ public class LangChain4jConfig {
      */
     @Bean
     public EmbeddingModel embeddingModel() {
-        log.info("初始化EmbeddingModel: model={}", embeddingModelName);
-        // 注意：不在代码中硬编码dimensions参数，原因：
-        // 1. 不同LangChain4j版本对dimensions参数支持不一致
-        // 2. 向量维度由模型本身决定（ada-002=1536, text-embedding-3-small=1536）
-        // 3. Redis向量索引的维度配置（redis.stack.embedding-dim）需与模型维度保持一致
-        return OpenAiEmbeddingModel.builder()
-                .baseUrl(baseUrl)
-                .apiKey(apiKey)
-                .modelName(embeddingModelName)
+        log.info("初始化EmbeddingModel: Ollama url={}, model={}", embeddingOllamaUrl, embeddingOllamaModel);
+        return OllamaEmbeddingModel.builder()
+                .baseUrl(embeddingOllamaUrl)
+                .modelName(embeddingOllamaModel)
                 .build();
     }
 }

@@ -46,6 +46,7 @@ public class ExceptionAnalysisService {
     private final SessionMemoryService sessionMemoryService;
     private final TokenStatsService tokenStatsService;
     private final ResultReranker resultReranker;
+    private final HistoryService historyService;
 
     /** 是否启用检索结果重排序 */
     @Value("${rag.retrieval.enable-reranking:true}")
@@ -56,13 +57,15 @@ public class ExceptionAnalysisService {
                                     HybridRetriever hybridRetriever,
                                     SessionMemoryService sessionMemoryService,
                                     TokenStatsService tokenStatsService,
-                                    ResultReranker resultReranker) {
+                                    ResultReranker resultReranker,
+                                    HistoryService historyService) {
         this.exceptionStackParser = exceptionStackParser;
         this.troubleshootingAgent = troubleshootingAgent;
         this.hybridRetriever = hybridRetriever;
         this.sessionMemoryService = sessionMemoryService;
         this.tokenStatsService = tokenStatsService;
         this.resultReranker = resultReranker;
+        this.historyService = historyService;
     }
 
     /**
@@ -139,7 +142,7 @@ public class ExceptionAnalysisService {
         }
 
         // ===== 步骤6：组装响应 =====
-        return AnalysisResponse.builder()
+        AnalysisResponse response = AnalysisResponse.builder()
                 .diagnosis(diagnosis)
                 .exceptionInfo(exceptionInfo)
                 .relevantDocs(relevantDocs)
@@ -147,6 +150,15 @@ public class ExceptionAnalysisService {
                 .sessionId(userId)
                 .latencyMs(latencyMs)
                 .build();
+
+        // ===== 步骤7：持久化分析历史到MySQL =====
+        try {
+            historyService.saveFromAnalysis(userId, "MANUAL", request.getStackTrace(), response);
+        } catch (Exception e) {
+            log.warn("历史记录保存失败（不影响响应返回）: {}", e.getMessage());
+        }
+
+        return response;
     }
 
     /**
