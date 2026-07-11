@@ -1,6 +1,7 @@
 package com.troubleshoot.agent.controller;
 
 import com.troubleshoot.agent.model.AnalysisHistory;
+import com.troubleshoot.agent.model.ApiResponse;
 import com.troubleshoot.agent.service.HistoryService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -34,26 +35,29 @@ public class HistoryController {
      * @param page    页码（默认1）
      * @param size    每页条数（默认20）
      * @param service 服务名称（可选）
-     * @return { data: [...], total: N, page: P, size: S }
+     * @return ApiResponse 包装的 { data: [...], total: N, page: P, size: S }
      */
     @GetMapping("/list")
-    public Map<String, Object> list(
+    public ResponseEntity<ApiResponse<Map<String, Object>>> list(
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(required = false) String service) {
+        Map<String, Object> result;
         if (service != null && !service.isBlank()) {
-            return historyService.listByService(service, page, size);
+            result = historyService.listByService(service, page, size);
+        } else {
+            result = historyService.listPaged(page, size);
         }
-        return historyService.listPaged(page, size);
+        return ResponseEntity.ok(ApiResponse.success(result));
     }
 
     /**
      * 按ID查询单条历史记录详情
      */
     @GetMapping("/{id}")
-    public ResponseEntity<?> getById(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<AnalysisHistory>> getById(@PathVariable Long id) {
         return historyService.getById(id)
-                .map(ResponseEntity::ok)
+                .map(item -> ResponseEntity.ok(ApiResponse.success(item)))
                 .orElse(ResponseEntity.notFound().build());
     }
 
@@ -61,15 +65,15 @@ public class HistoryController {
      * 获取所有服务名称列表（去重）
      */
     @GetMapping("/services")
-    public List<String> services() {
-        return historyService.getServices();
+    public ResponseEntity<ApiResponse<List<String>>> services() {
+        return ResponseEntity.ok(ApiResponse.success(historyService.getServices()));
     }
 
     /**
      * 按会话ID查询历史记录
      */
     @GetMapping("/session/{sessionId}")
-    public List<AnalysisHistory> getBySession(@PathVariable String sessionId) {
-        return historyService.getBySession(sessionId);
+    public ResponseEntity<ApiResponse<List<AnalysisHistory>>> getBySession(@PathVariable String sessionId) {
+        return ResponseEntity.ok(ApiResponse.success(historyService.getBySession(sessionId)));
     }
 }
